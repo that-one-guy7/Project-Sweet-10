@@ -22,7 +22,7 @@ replacement profile for H9. No target code or device state is changed.
 | Kernel integrity and pmap | H9 selects KTRR through `HAS_KTRR`; H13 selects CTRR through `HAS_CTRR`. The common header maps them to different `KERNEL_INTEGRITY_*` modes. XNU 8796 contains distinct KTRR-only and KTRR-or-CTRR paths. | Critical | **Not interchangeable.** Needs target-specific security and page-table evidence plus exact build configuration. |
 | PMU / AIC PMI | H9 explicitly sets `CPMU_AIC_PMI=1`; the shared PMU code then selects AIC interrupt generation and the machine-routine layer supplies the AIC PMI handler. H13 does not declare this macro in its reviewed profile header. | High | **Interrupt topology unresolved.** A counter count match is not enough to select the PMI route. |
 | Page size and PAN | H9 and H13 both declare 16K pages and PAN. H9 declares `__ARM_KERNEL_PROTECT__`; H13's profile instead has other protection-related configuration, including secure-pmap settings in the T8101 board block. | High | **Partial shared capability only.** Page-size agreement does not supply pmap/security policy or memory layout. |
-| Sleep / power / timebase | Both H9 and H13 declare `__ARM_GLOBAL_SLEEP_BIT__`; XNU 8796's generic sleep path remains, but H13 adds separate retention, continuous-clock, cluster and power-management feature declarations. The timebase implementation also changed between 7195 and 8796. | High | **Hardware semantics unresolved.** Do not import H13 power assumptions or XNU 8796 fallback clock values. |
+| Sleep / power / timebase | Both H9 and H13 declare `__ARM_GLOBAL_SLEEP_BIT__`; XNU 8796 retains the generic sleep path but adds a cluster-power-gated `PE_cpu_down()` decision and explicit cluster callbacks. H13 also adds separate retention/clock/cluster features, and the timebase implementation changed. | High | **Hardware semantics unresolved.** Keep per-core down, cluster power, global sleep, retention, and timebase contracts separate; do not import H13 assumptions or XNU 8796 fallback clock values. |
 | H9-specific exception / debug errata | `HAS_MIGSTS` exception reporting and `SINGLE_STEP_RETIRE_ERRATA` workarounds are present in the reviewed 7195 call sites but absent from corresponding reviewed 8796 files. | High | **Unresolved replacement/erratum status.** Absence at one call site is not proof that the hardware feature or erratum disappeared. |
 | L2 PMU events | H9 declares `HAS_CPMU_L2C_EVENTS`; no direct consumer was found in the selected source set. | Unknown | **No conclusion.** Full conditional and product-build dependency closure remains open. |
 
@@ -139,6 +139,42 @@ the combined clock/base read across a sleep/wake race. The H13 header declares
 `HAS_ACNTVCT`; H9 does not. XNU 8796 fallback clock frequencies are source
 defaults, not measured iPhone9,1 values.
 
+### CPU-down and cluster-power transition
+
+A separate comparison of `iokit/Kernel/arm/AppleARMSMP.cpp` found that the
+platform CPU-down contract changed between the reviewed tags:
+
+- In 7195, `PE_cpu_down()` disables the individual core through
+  `gPMGR->disableCPUCore()` and returns `false`.
+- In 8796, `PE_cpu_down()` disables the core, broadcasts `CPU_DOWN`, and
+  returns `cluster_power_supported && is_cluster_powering_down(cpu_id)`.
+  The returned value feeds the generic `cpu_sleep()` deep-sleep argument.
+- XNU 8796 also defines separate `PE_cpu_power_disable()` and
+  `PE_cpu_power_enable()` callbacks that may call
+  `disableCPUCluster()` / `enableCPUCluster()` after updating cluster and
+  CPU power-state masks.
+- The `IOPMGR` interface already declares the cluster methods as pure
+  virtual in both 7195 and 8796. Their existence in the interface is not a
+  new 8796 ABI addition; the newer AppleARMSMP source adds explicit use of
+  them in its cluster-power path.
+
+The 8796 default is controlled by `XNU_CLUSTER_POWER_DOWN`, with a later
+`cluster_power` boot-argument parse outside that preprocessor guard. The
+macro was not found in the inspected public H13, board-config, common ARM64,
+MASTER, iPhoneOS MASTER, or MakeInc.def inputs. This is a bounded public
+configuration search, not proof that external/private product build inputs
+cannot define it.
+
+The historical H9 profile sets one cluster and does not define
+`HAS_CLUSTER`; do not equate that macro with the separate
+`XNU_CLUSTER_POWER_DOWN` gate. The target PMGR string inventory does not
+name the cluster callbacks, but that printable-string non-match does not
+prove they are absent or unimplemented.
+
+See [the detailed H9/T8010 CPU and cluster power-down contract review](h9-cluster-power-down-contract-review.md)
+for pinned source commits, blob IDs, line ranges, and the target-artifact
+evidence boundary.
+
 **Classification:** high-risk power/timekeeping blocker. The global sleep
 flag alone does not establish sleep entry/exit register semantics, timer
 continuity, wake-state restoration, or the correct timebase source/frequency
@@ -208,6 +244,7 @@ XNU 8796:
 Related Sweet-10 evidence:
 - [Existing H9 feature-macro consumer audit](h9-feature-macro-consumer-audit.md)
 - [ARM64 interrupt and timer interface audit](interrupt-timer-interface-audit.md)
+- [H9/T8010 CPU and cluster power-down contract review](h9-cluster-power-down-contract-review.md)
 - [T8010 public-source transition](t8010-public-source-transition.md)
 - [20H392 XNU version-stamp provenance](xnu-kernel-version-stamp-provenance.md)
 

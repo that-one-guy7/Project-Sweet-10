@@ -232,6 +232,9 @@ compatibility.
 5. Keep CPU topology, CPU release, PMU/AIC interrupt delivery, and CPU
    power/idle as separate contracts; a positive result in one does not
    close the others.
+6. Keep per-core disable, cluster voltage-rail control, and global deep-sleep
+   preparation as separate contracts. See the [H9/T8010 CPU and cluster
+   power-down review](h9-cluster-power-down-contract-review.md).
 
 No kernel profile, CPU constant, assembly instruction, reset-vector
 argument, or device setting is approved by this audit. The physical iPhone 7
