@@ -93,6 +93,7 @@
 - [Historical H9 feature-macro consumer audit](h9-feature-macro-consumer-audit.md)
 - [H9/T8010 migration-risk classification against XNU 8796](h9-t8010-migration-risk-classification.md)
 - [H9/T8010 full-tree source consumer audit](h9-source-fulltree-audit.md)
+- [H9 CPMU L2-event macro public-source consumer closure](h9-cpmu-l2-events-macro-closure.md)
 - [ARM64 platform-interface comparison](arm64-platform-interface-comparison.md)
 - [ARM64 interrupt and timer interface audit](interrupt-timer-interface-audit.md)
 - [AIC interrupt-controller source availability audit](aic-controller-source-availability-audit.md)
