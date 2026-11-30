@@ -225,6 +225,13 @@ counts of compiled/active code paths.
   does not establish that the hardware capability is absent, that Apple
   removed support from its shipped kernels, or that no private/generated
   replacement exists.
+- **The historical `HAS_CPMU_L2C_EVENTS` matches are declarations, not code consumers.**
+  The schema-v2 artifact shows that the two additional 7195 matches are
+  definitions in `H7.h:37` and `H8.h:36`; the scanner excludes the entry
+  `H9.h` from its reference search. No non-definition consumer was found
+  in the scanned 7195 or 8796 source/build files. The actual T8010 L2-PMU
+  event contract and any private/out-of-tree consumer remain unresolved;
+  see [the focused closure note](h9-cpmu-l2-events-macro-closure.md).
 - **`NO_MONITOR` is a generic selector, not a unique A10 marker.**
   Candidate occurrences include H13, BCM2837 and VMAPPLE profile
   definitions, a generic CPU condition, and an LLDB macro string. It
