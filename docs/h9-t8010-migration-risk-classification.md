@@ -60,6 +60,8 @@ that to `KERNEL_INTEGRITY_KTRR`. The XNU 8796 H13 header defines
 not two spellings of a generic “kernel protection enabled” switch.
 
 The reviewed XNU 8796 source demonstrates why the distinction matters:
+The follow-up [H9 KTRR and EL0 kernel-protect page-table contract review](h9-ktrr-el0-protect-page-table-contract.md) pins several additional details: `__ARM_KERNEL_PROTECT__` is orthogonal to the KTRR/CTRR selector; it gates alternate EL0/EL1 exception mappings, non-global page attributes, odd EL1 ASIDs, and TBI policy. The 8796 page-table construction path also adds `ARM_TTE_TABLE_AP_USER_NA` to kernel L1 table descriptors and initialization ranges where the reviewed 7195 call sites do not set that named attribute. The 8796 protection helper uses a two-entry deferred-TTE mechanism and release atomic stores during final permission tightening. These are public-source differences, not proof of the private 20H392 product configuration.
+
 
 - `arm_vm_init.c` permits static read-only page-table allocation when
   either KTRR or CTRR integrity mode is selected.
